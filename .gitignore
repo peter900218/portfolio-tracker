@@ -1,0 +1,17 @@
+# 環境變數（含 JWT 密鑰，絕對不能上傳）
+.env
+.env.local
+
+# 資料庫（含真實使用者資料）
+data/
+
+# Node.js 依賴（clone 後執行 npm install 重建）
+node_modules/
+
+# 系統檔案
+.DS_Store
+Thumbs.db
+
+# 日誌
+*.log
+npm-debug.log*

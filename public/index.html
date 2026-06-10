@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a;
+    --border: #2e3250; --accent: #6c63ff; --accent2: #4ecca3;
+    --danger: #ff5c5c; --text: #e2e8f0; --muted: #8892a4;
+    --green: #4ecca3; --red: #ff5c5c;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* ── NAV ── */
+  nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .nav-brand { font-size: 1.2rem; font-weight: 700; color: var(--accent); letter-spacing: 1px; }
+  .nav-right { display: flex; gap: 12px; align-items: center; }
+  .nav-email { color: var(--muted); font-size: 0.85rem; }
+  .btn-sm { padding: 6px 14px; border-radius: 6px; font-size: 0.82rem; cursor: pointer; border: none; font-weight: 500; }
+  .btn-logout { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-logout:hover { color: var(--danger); border-color: var(--danger); }
+
+  /* ── LAYOUT ── */
+  .page { display: none; }
+  .page.active { display: block; }
+  .container { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+
+  /* ── AUTH ── */
+  .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 40px 36px; width: 100%; max-width: 400px; }
+  .auth-card h1 { text-align: center; margin-bottom: 8px; font-size: 1.6rem; }
+  .auth-card p { text-align: center; color: var(--muted); font-size: 0.88rem; margin-bottom: 28px; }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+  .tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; color: var(--muted); font-size: 0.9rem; border-bottom: 2px solid transparent; transition: all .2s; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── FORM ── */
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text); font-size: 0.9rem; outline: none; transition: border-color .2s; }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .btn { width: 100%; padding: 11px; border-radius: 8px; border: none; background: var(--accent); color: #fff; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: opacity .2s; }
+  .btn:hover { opacity: .88; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-danger { background: var(--danger); }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); opacity: 1; }
+  .error-msg { color: var(--danger); font-size: 0.82rem; margin-top: 12px; text-align: center; min-height: 18px; }
+  .success-msg { color: var(--green); font-size: 0.82rem; margin-top: 12px; text-align: center; min-height: 18px; }
+
+  /* ── DASHBOARD ── */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .section-header h2 { font-size: 1.2rem; }
+  .btn-add { padding: 8px 18px; border-radius: 8px; border: none; background: var(--accent); color: #fff; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .btn-add:hover { opacity: .88; }
+
+  .portfolio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .portfolio-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; cursor: pointer; transition: border-color .2s, transform .15s; }
+  .portfolio-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .portfolio-card h3 { font-size: 1rem; margin-bottom: 6px; }
+  .portfolio-card .desc { color: var(--muted); font-size: 0.82rem; margin-bottom: 14px; min-height: 18px; }
+  .portfolio-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+  .empty-state { text-align: center; color: var(--muted); padding: 60px 0; font-size: 0.95rem; }
+
+  /* ── STOCK SEARCH ── */
+  .search-bar { display: flex; gap: 10px; margin-bottom: 28px; }
+  .search-bar input { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 0.9rem; outline: none; }
+  .search-bar input:focus { border-color: var(--accent); }
+  .search-bar button { padding: 10px 20px; border-radius: 8px; border: none; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+  .quote-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; display: none; }
+  .quote-card.show { display: block; }
+  .quote-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .quote-name { font-size: 1.1rem; font-weight: 600; }
+  .quote-symbol { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .quote-price { font-size: 1.6rem; font-weight: 700; }
+  .quote-change { font-size: 0.88rem; margin-top: 4px; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .quote-meta { display: flex; gap: 24px; flex-wrap: wrap; }
+  .quote-meta-item { font-size: 0.8rem; }
+  .quote-meta-item span { display: block; color: var(--muted); margin-bottom: 2px; }
+  .cache-badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 99px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); margin-left: 8px; vertical-align: middle; }
+
+  /* ── PORTFOLIO DETAIL ── */
+  .back-btn { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.85rem; cursor: pointer; margin-bottom: 20px; background: none; border: none; }
+  .back-btn:hover { color: var(--text); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .stat-card .label { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
+  .stat-card .value { font-size: 1.2rem; font-weight: 700; }
+  .stat-card .value.pos { color: var(--green); }
+  .stat-card .value.neg { color: var(--red); }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th { text-align: left; padding: 10px 14px; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .table-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
+  .table-section-header { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+  .table-section-header h3 { font-size: 0.95rem; }
+
+  /* ── ADD HOLDING FORM ── */
+  .form-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+  .form-section h3 { font-size: 0.95rem; margin-bottom: 16px; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .form-row .field { margin-bottom: 0; }
+  .form-actions { margin-top: 14px; display: flex; gap: 10px; }
+  .form-actions .btn { width: auto; padding: 9px 20px; font-size: 0.88rem; }
+
+  /* ── MODAL ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; width: 100%; max-width: 420px; }
+  .modal h3 { margin-bottom: 20px; font-size: 1rem; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-actions .btn { flex: 1; }
+
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: 0.88rem; z-index: 999; transform: translateY(80px); opacity: 0; transition: all .3s; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.ok { border-color: var(--green); color: var(--green); }
+  .toast.err { border-color: var(--danger); color: var(--danger); }
+
+  .loading { color: var(--muted); text-align: center; padding: 32px; }
+  .portfolio-detail-name { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
+  .portfolio-detail-desc { color: var(--muted); font-size: 0.88rem; margin-bottom: 24px; }
+  .delete-row-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 2px 6px; border-radius: 4px; }
+  .delete-row-btn:hover { color: var(--danger); background: rgba(255,92,92,.1); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="nav" style="display:none">
+  <div class="nav-brand">📈 Portfolio Tracker</div>
+  <div class="nav-right">
+    <span class="nav-email" id="navEmail"></span>
+    <button class="btn-sm btn-logout" onclick="logout()">登出</button>
+  </div>
+</nav>
+
+<!-- AUTH PAGE -->
+<div id="pageAuth" class="page active">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h1>Portfolio Tracker</h1>
+      <p>即時股價 × 投資組合損益追蹤</p>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('login')">登入</div>
+        <div class="tab" onclick="switchTab('register')">註冊</div>
+      </div>
+      <div id="loginForm">
+        <div class="field"><label>Email</label><input id="loginEmail" type="email" placeholder="you@example.com"></div>
+        <div class="field"><label>密碼</label><input id="loginPass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <button class="btn" onclick="doLogin()">登入</button>
+        <div class="error-msg" id="loginErr"></div>
+      </div>
+      <div id="registerForm" style="display:none">
+        <div class="field"><label>Email</label><input id="regEmail" type="email" placeholder="you@example.com"></div>
+        <div class="field"><label>密碼（至少 8 字元）</label><input id="regPass" type="password" placeholder="••••••••"></div>
+        <button class="btn" onclick="doRegister()">建立帳號</button>
+        <div class="error-msg" id="regErr"></div>
+        <div class="success-msg" id="regOk"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div id="pageDash" class="page">
+  <div class="container">
+    <!-- Stock Search -->
+    <div class="section-header" style="margin-top:0">
+      <h2>股票查詢</h2>
+    </div>
+    <div class="search-bar">
+      <input id="stockInput" placeholder="輸入股票代碼，例如 AAPL、TSLA、2330.TW" onkeydown="if(event.key==='Enter')searchStock()">
+      <button onclick="searchStock()">查詢</button>
+    </div>
+    <div class="quote-card" id="quoteCard">
+      <div class="quote-top">
+        <div>
+          <div class="quote-name" id="qName"></div>
+          <div class="quote-symbol" id="qSymbol"></div>
+        </div>
+        <div style="text-align:right">
+          <div class="quote-price" id="qPrice"></div>
+          <div class="quote-change" id="qChange"></div>
+        </div>
+      </div>
+      <div class="quote-meta" id="qMeta"></div>
+    </div>
+
+    <!-- Portfolios -->
+    <div class="section-header">
+      <h2>我的投資組合</h2>
+      <button class="btn-add" onclick="openCreateModal()">+ 新增組合</button>
+    </div>
+    <div id="portfolioGrid" class="portfolio-grid"><div class="loading">載入中…</div></div>
+  </div>
+</div>
+
+<!-- PORTFOLIO DETAIL PAGE -->
+<div id="pageDetail" class="page">
+  <div class="container">
+    <button class="back-btn" onclick="showPage('dash')">← 返回總覽</button>
+    <div class="portfolio-detail-name" id="detailName"></div>
+    <div class="portfolio-detail-desc" id="detailDesc"></div>
+
+    <!-- Summary Stats -->
+    <div class="summary-grid" id="summaryGrid">
+      <div class="loading">載入中…</div>
+    </div>
+
+    <!-- Holdings Table -->
+    <div class="table-section">
+      <div class="table-section-header">
+        <h3>持倉明細</h3>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>股票</th><th>股數</th><th>買入均價</th><th>現價</th>
+            <th>市值</th><th>損益</th><th>損益%</th><th></th>
+          </tr></thead>
+          <tbody id="holdingsTbody"><tr><td colspan="8" class="loading">載入中…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Add Holding Form -->
+    <div class="form-section">
+      <h3>新增持倉</h3>
+      <div class="form-row">
+        <div class="field"><label>股票代碼</label><input id="hSymbol" placeholder="AAPL"></div>
+        <div class="field"><label>股數</label><input id="hShares" type="number" placeholder="10" min="0.001" step="0.001"></div>
+        <div class="field"><label>買入均價 (USD)</label><input id="hCost" type="number" placeholder="150.00" min="0.01" step="0.01"></div>
+        <div class="field"><label>買入日期</label><input id="hDate" type="date"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn" style="width:auto;padding:9px 24px" onclick="addHolding()">新增</button>
+      </div>
+      <div class="error-msg" id="holdingErr"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE PORTFOLIO MODAL -->
+<div class="modal-overlay" id="createModal">
+  <div class="modal">
+    <h3>新增投資組合</h3>
+    <div class="field"><label>組合名稱</label><input id="newPName" placeholder="例：科技股組合"></div>
+    <div class="field"><label>描述（選填）</label><input id="newPDesc" placeholder="備註說明"></div>
+    <div class="error-msg" id="createErr"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('createModal')">取消</button>
+      <button class="btn" onclick="createPortfolio()">建立</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';
+let token = localStorage.getItem('pt_token');
+let userEmail = localStorage.getItem('pt_email');
+let currentPortfolioId = null;
+
+// ── INIT ──
+window.onload = () => {
+  if (token) { afterLogin(); } else { showPage('auth'); }
+  // set today as default date for holding
+  document.getElementById('hDate').value = new Date().toISOString().split('T')[0];
+};
+
+// ── PAGES ──
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('nav').style.display = name === 'auth' ? 'none' : 'flex';
+  if (name === 'auth') { document.getElementById('pageAuth').classList.add('active'); return; }
+  if (name === 'dash') { document.getElementById('pageDash').classList.add('active'); loadPortfolios(); return; }
+  if (name === 'detail') { document.getElementById('pageDetail').classList.add('active'); loadDetail(); return; }
+}
+
+// ── AUTH ──
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', (i===0) === (t==='login')));
+  document.getElementById('loginForm').style.display = t === 'login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = t === 'register' ? 'block' : 'none';
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPass').value;
+  document.getElementById('loginErr').textContent = '';
+  if (!email || !password) return setErr('loginErr', '請填寫 email 和密碼');
+  const res = await api('/auth/login', 'POST', { email, password });
+  if (res.error) return setErr('loginErr', res.error.message);
+  token = res.token;
+  userEmail = email;
+  localStorage.setItem('pt_token', token);
+  localStorage.setItem('pt_email', email);
+  afterLogin();
+}
+
+async function doRegister() {
+  const email = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPass').value;
+  document.getElementById('regErr').textContent = '';
+  document.getElementById('regOk').textContent = '';
+  if (!email || !password) return setErr('regErr', '請填寫 email 和密碼');
+  const res = await api('/auth/register', 'POST', { email, password });
+  if (res.error) return setErr('regErr', res.error.message);
+  document.getElementById('regOk').textContent = '註冊成功！請切換到登入頁';
+}
+
+function afterLogin() {
+  document.getElementById('navEmail').textContent = userEmail;
+  showPage('dash');
+}
+
+function logout() {
+  token = null; userEmail = null;
+  localStorage.removeItem('pt_token'); localStorage.removeItem('pt_email');
+  showPage('auth');
+}
+
+// ── STOCK SEARCH ──
+async function searchStock() {
+  const sym = document.getElementById('stockInput').value.trim().toUpperCase();
+  if (!sym) return;
+  const card = document.getElementById('quoteCard');
+  card.classList.remove('show');
+
+  const headers = { 'Content-Type': 'application/json' };
+  const res = await fetch(`${API}/stocks/${sym}`, { headers });
+  const cacheHit = res.headers.get('X-Cache') === 'HIT';
+  const data = await res.json();
+
+  if (data.error) { toast(data.error.message, 'err'); return; }
+
+  document.getElementById('qName').innerHTML = data.name + `<span class="cache-badge">${cacheHit ? '⚡ cached' : '🔄 live'}</span>`;
+  document.getElementById('qSymbol').textContent = `${data.symbol} · ${data.exchange} · ${data.currency}`;
+  document.getElementById('qPrice').textContent = fmt(data.price);
+  const chg = data.change >= 0;
+  document.getElementById('qChange').innerHTML = `<span class="${chg ? 'pos' : 'neg'}">${chg?'+':''}${fmt(data.change)} (${data.change_pct?.toFixed(2)}%)</span>`;
+  document.getElementById('qMeta').innerHTML = `
+    <div class="quote-meta-item"><span>成交量</span>${fmtNum(data.volume)}</div>
+    <div class="quote-meta-item"><span>市值</span>${fmtCap(data.market_cap)}</div>
+    <div class="quote-meta-item"><span>更新時間</span>${new Date(data.timestamp).toLocaleTimeString('zh-TW')}</div>
+  `;
+  card.classList.add('show');
+}
+
+// ── PORTFOLIOS ──
+async function loadPortfolios() {
+  const grid = document.getElementById('portfolioGrid');
+  grid.innerHTML = '<div class="loading">載入中…</div>';
+  const data = await api('/portfolios');
+  if (!data || data.error) { grid.innerHTML = '<div class="loading">載入失敗</div>'; return; }
+  if (data.length === 0) {
+    grid.innerHTML = '<div class="empty-state">尚無投資組合，點擊右上角「+ 新增組合」開始建立</div>';
+    return;
+  }
+  grid.innerHTML = data.map(p => `
+    <div class="portfolio-card" onclick="openPortfolio(${p.id},'${esc(p.name)}','${esc(p.description||'')}')">
+      <h3>${esc(p.name)}</h3>
+      <div class="desc">${esc(p.description || '')}</div>
+      <div class="portfolio-meta">
+        <span>建立於 ${p.created_at?.split('T')[0] || p.created_at?.split(' ')[0]}</span>
+        <span style="color:var(--accent)">查看詳情 →</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openCreateModal() {
+  document.getElementById('newPName').value = '';
+  document.getElementById('newPDesc').value = '';
+  document.getElementById('createErr').textContent = '';
+  document.getElementById('createModal').classList.add('open');
+}
+
+async function createPortfolio() {
+  const name = document.getElementById('newPName').value.trim();
+  const description = document.getElementById('newPDesc').value.trim();
+  if (!name) return setErr('createErr', '請輸入組合名稱');
+  const res = await api('/portfolios', 'POST', { name, description });
+  if (res.error) return setErr('createErr', res.error.message);
+  closeModal('createModal');
+  toast('投資組合已建立', 'ok');
+  loadPortfolios();
+}
+
+function openPortfolio(id, name, desc) {
+  currentPortfolioId = id;
+  document.getElementById('detailName').textContent = name;
+  document.getElementById('detailDesc').textContent = desc;
+  document.getElementById('holdingErr').textContent = '';
+  showPage('detail');
+}
+
+// ── PORTFOLIO DETAIL ──
+async function loadDetail() {
+  loadSummary();
+  loadHoldings();
+}
+
+async function loadSummary() {
+  const grid = document.getElementById('summaryGrid');
+  grid.innerHTML = '<div class="loading">載入中…</div>';
+  const data = await api(`/portfolios/${currentPortfolioId}/summary`);
+  if (!data || data.error) { grid.innerHTML = '<div class="loading">載入失敗</div>'; return; }
+
+  const pos = data.total_gain_loss >= 0;
+  grid.innerHTML = `
+    <div class="stat-card"><div class="label">總成本</div><div class="value">$${fmt(data.total_cost)}</div></div>
+    <div class="stat-card"><div class="label">現值市值</div><div class="value">$${fmt(data.total_market_value)}</div></div>
+    <div class="stat-card"><div class="label">未實現損益</div><div class="value ${pos?'pos':'neg'}">${pos?'+':''}$${fmt(data.total_gain_loss)}</div></div>
+    <div class="stat-card"><div class="label">報酬率</div><div class="value ${pos?'pos':'neg'}">${pos?'+':''}${data.total_gain_loss_pct}%</div></div>
+  `;
+}
+
+async function loadHoldings() {
+  const tbody = document.getElementById('holdingsTbody');
+  tbody.innerHTML = '<tr><td colspan="8" class="loading">載入中…</td></tr>';
+  const data = await api(`/portfolios/${currentPortfolioId}/summary`);
+  if (!data || data.error) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--danger);padding:24px">損益計算失敗，請確認股票代碼格式是否正確</td></tr>';
+    return;
+  }
+  if (data.holdings.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">尚無持倉，請在下方新增</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.holdings.map(h => {
+    if (h.quote_error) {
+      return `<tr>
+        <td><strong>${h.symbol}</strong></td>
+        <td>${h.shares}</td>
+        <td>$${fmt(h.cost_price)}</td>
+        <td colspan="3" style="color:var(--danger);font-size:0.8rem">⚠ ${h.quote_error}</td>
+        <td></td>
+        <td><button class="delete-row-btn" onclick="deleteHolding(${h.id})" title="刪除">✕</button></td>
+      </tr>`;
+    }
+    const pos = h.gain_loss >= 0;
+    return `<tr>
+      <td><strong>${h.symbol}</strong></td>
+      <td>${h.shares}</td>
+      <td>$${fmt(h.cost_price)}</td>
+      <td>$${fmt(h.current_price)}</td>
+      <td>$${fmt(h.market_value)}</td>
+      <td class="${pos?'pos':'neg'}">${pos?'+':''}$${fmt(h.gain_loss)}</td>
+      <td class="${pos?'pos':'neg'}">${pos?'+':''}${h.gain_loss_pct}%</td>
+      <td><button class="delete-row-btn" onclick="deleteHolding(${h.id})" title="刪除">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function addHolding() {
+  const symbol = document.getElementById('hSymbol').value.trim().toUpperCase();
+  const shares = parseFloat(document.getElementById('hShares').value);
+  const cost_price = parseFloat(document.getElementById('hCost').value);
+  const bought_at = document.getElementById('hDate').value;
+  document.getElementById('holdingErr').textContent = '';
+
+  if (!symbol || !shares || !cost_price || !bought_at)
+    return setErr('holdingErr', '請填寫所有欄位');
+  if (shares <= 0 || cost_price <= 0)
+    return setErr('holdingErr', '股數和買入價格必須大於 0');
+
+  const res = await api(`/portfolios/${currentPortfolioId}/holdings`, 'POST', { symbol, shares, cost_price, bought_at });
+  if (res.error) return setErr('holdingErr', res.error.message);
+
+  document.getElementById('hSymbol').value = '';
+  document.getElementById('hShares').value = '';
+  document.getElementById('hCost').value = '';
+  toast(`已新增 ${symbol}`, 'ok');
+  loadDetail();
+}
+
+async function deleteHolding(hid) {
+  if (!confirm('確定要刪除這筆持倉？')) return;
+  const res = await fetch(`${API}/portfolios/${currentPortfolioId}/holdings/${hid}`, {
+    method: 'DELETE', headers: { Authorization: `Bearer ${token}` }
+  });
+  if (res.status !== 204) { toast('刪除失敗', 'err'); return; }
+  toast('已刪除持倉', 'ok');
+  loadDetail();
+}
+
+// ── HELPERS ──
+async function api(path, method = 'GET', body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) } };
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const res = await fetch(API + path, opts);
+    if (res.status === 204) return {};
+    return await res.json();
+  } catch { return { error: { message: '無法連線到伺服器' } }; }
+}
+
+function setErr(id, msg) { document.getElementById(id).textContent = msg; }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmt(n) { return n == null ? 'N/A' : Number(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtNum(n) { if (!n) return 'N/A'; if (n>1e9) return (n/1e9).toFixed(1)+'B'; if (n>1e6) return (n/1e6).toFixed(1)+'M'; return n.toLocaleString(); }
+function fmtCap(n) { if (!n) return 'N/A'; if (n>1e12) return '$'+(n/1e12).toFixed(2)+'T'; if (n>1e9) return '$'+(n/1e9).toFixed(1)+'B'; return '$'+n.toLocaleString(); }
+
+let toastTimer;
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `toast show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el =>
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); })
+);
+</script>
+</body>
+</html>
